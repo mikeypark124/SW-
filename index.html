@@ -1,0 +1,2056 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CineVerse - 프리미엄 영화 예매 서비스</title>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&family=Noto+Sans+KR:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #060913;
+            --card-bg: rgba(17, 25, 40, 0.55);
+            --card-border: rgba(255, 255, 255, 0.08);
+            --primary-grad: linear-gradient(135deg, #6366f1 0%, #a855f7 100%);
+            --accent-grad: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%);
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --glow-color: rgba(99, 102, 241, 0.5);
+            --seat-available: #1e293b;
+            --seat-selected: #10b981;
+            --seat-reserved: #ef4444;
+            --seat-vip: #f59e0b;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Plus Jakarta Sans', 'Noto Sans KR', sans-serif;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow-x: hidden;
+            background-image: 
+                radial-gradient(circle at 10% 20%, rgba(99, 102, 241, 0.1) 0%, transparent 40%),
+                radial-gradient(circle at 90% 80%, rgba(168, 85, 247, 0.1) 0%, transparent 40%);
+            background-attachment: fixed;
+        }
+
+        /* Scrollbar Style */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.02);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.15);
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+
+        /* Header Style */
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1.5rem 2rem;
+            backdrop-filter: blur(12px);
+            background: rgba(6, 9, 19, 0.6);
+            border-bottom: 1px solid var(--card-border);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            transition: all 0.3s ease;
+        }
+
+        .header-hidden {
+            transform: translateY(-100%);
+            opacity: 0;
+            pointer-events: none;
+            position: absolute;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-weight: 700;
+            font-size: 1.5rem;
+            letter-spacing: -0.5px;
+            background: linear-gradient(135deg, #818cf8 0%, #c084fc 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            cursor: pointer;
+        }
+
+        .logo svg {
+            width: 28px;
+            height: 28px;
+            stroke: url(#logo-grad);
+        }
+
+        .user-menu {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .user-welcome {
+            font-size: 0.9rem;
+            color: var(--text-muted);
+        }
+
+        .user-welcome span {
+            color: var(--text-main);
+            font-weight: 600;
+        }
+
+        .btn-logout {
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: var(--text-main);
+            padding: 0.5rem 1rem;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .btn-logout:hover {
+            background: rgba(239, 68, 68, 0.2);
+            border-color: rgba(239, 68, 68, 0.4);
+            color: #ef4444;
+        }
+
+        /* Container & Grid Setup */
+        main {
+            flex: 1;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 2rem;
+            width: 100%;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .view-section {
+            width: 100%;
+            display: none;
+            animation: fadeIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        .view-section.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(12px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* Glassmorphism Card base */
+        .glass-card {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 20px;
+            backdrop-filter: blur(16px) saturate(180%);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            padding: 2.5rem;
+        }
+
+        /* 1. Login View Style */
+        .login-container {
+            max-width: 420px;
+            width: 100%;
+            margin: 0 auto;
+            text-align: center;
+        }
+
+        .login-logo {
+            font-size: 2.2rem;
+            font-weight: 700;
+            background: var(--primary-grad);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 0.5rem;
+        }
+
+        .login-subtitle {
+            color: var(--text-muted);
+            font-size: 0.95rem;
+            margin-bottom: 2rem;
+        }
+
+        .form-group {
+            text-align: left;
+            margin-bottom: 1.25rem;
+            position: relative;
+        }
+
+        .form-group label {
+            display: block;
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            margin-bottom: 0.5rem;
+            font-weight: 500;
+        }
+
+        .input-wrapper {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+
+        .input-icon {
+            position: absolute;
+            left: 1rem;
+            width: 18px;
+            height: 18px;
+            stroke: var(--text-muted);
+            fill: none;
+        }
+
+        .form-control {
+            width: 100%;
+            padding: 0.85rem 1rem 0.85rem 2.8rem;
+            background: rgba(6, 9, 19, 0.4);
+            border: 1px solid var(--card-border);
+            border-radius: 12px;
+            color: var(--text-main);
+            font-size: 0.95rem;
+            outline: none;
+            transition: all 0.25s ease;
+        }
+
+        .form-control:focus {
+            border-color: #6366f1;
+            box-shadow: 0 0 12px rgba(99, 102, 241, 0.3);
+            background: rgba(6, 9, 19, 0.6);
+        }
+
+        .btn-primary {
+            width: 100%;
+            padding: 0.95rem;
+            background: var(--primary-grad);
+            border: none;
+            border-radius: 12px;
+            color: white;
+            font-weight: 600;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.25s ease;
+            box-shadow: 0 4px 15px rgba(99, 102, 241, 0.4);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 0.5rem;
+            margin-top: 1.5rem;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(99, 102, 241, 0.6);
+        }
+
+        .btn-primary:active {
+            transform: translateY(0);
+        }
+
+        .error-msg {
+            color: #f87171;
+            font-size: 0.85rem;
+            margin-top: 0.75rem;
+            min-height: 20px;
+            opacity: 0;
+            transition: opacity 0.2s ease;
+        }
+
+        /* 2. Movie List View Style */
+        .section-header {
+            margin-bottom: 2rem;
+        }
+
+        .section-title {
+            font-size: 1.8rem;
+            font-weight: 700;
+            background: linear-gradient(to right, #fff, #cbd5e1);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .section-desc {
+            color: var(--text-muted);
+            font-size: 0.95rem;
+            margin-top: 0.25rem;
+        }
+
+        .movie-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+            gap: 2rem;
+            width: 100%;
+        }
+
+        .movie-card {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 16px;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+            position: relative;
+        }
+
+        .movie-card:hover {
+            transform: translateY(-8px);
+            border-color: rgba(99, 102, 241, 0.4);
+            box-shadow: 0 15px 35px rgba(99, 102, 241, 0.2);
+        }
+
+        .movie-poster-wrapper {
+            position: relative;
+            width: 100%;
+            height: 320px;
+            overflow: hidden;
+            background: #0f172a;
+        }
+
+        .movie-poster-svg {
+            width: 100%;
+            height: 100%;
+            transition: transform 0.5s ease;
+        }
+
+        .movie-card:hover .movie-poster-svg {
+            transform: scale(1.05);
+        }
+
+        .movie-rating-badge {
+            position: absolute;
+            top: 1rem;
+            right: 1rem;
+            background: rgba(6, 9, 19, 0.75);
+            backdrop-filter: blur(8px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 0.35rem 0.65rem;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: #f59e0b;
+            display: flex;
+            align-items: center;
+            gap: 0.25rem;
+        }
+
+        .movie-info {
+            padding: 1.25rem;
+            display: flex;
+            flex-direction: column;
+            flex-grow: 1;
+        }
+
+        .movie-genre {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--text-muted);
+            margin-bottom: 0.5rem;
+            font-weight: 600;
+        }
+
+        .movie-title {
+            font-size: 1.15rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+            line-height: 1.3;
+        }
+
+        .movie-meta {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            margin-top: auto;
+        }
+
+        .movie-duration {
+            display: flex;
+            align-items: center;
+            gap: 0.25rem;
+        }
+
+        .movie-duration svg {
+            width: 14px;
+            height: 14px;
+            stroke: var(--text-muted);
+            fill: none;
+        }
+
+        /* 3. DateTime View Style */
+        .datetime-layout {
+            display: grid;
+            grid-template-columns: 320px 1fr;
+            gap: 2.5rem;
+        }
+
+        @media (max-width: 768px) {
+            .datetime-layout {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .movie-preview-card {
+            position: sticky;
+            top: 90px;
+            display: flex;
+            flex-direction: column;
+            height: fit-content;
+        }
+
+        .movie-preview-poster {
+            height: 380px;
+            border-radius: 12px;
+            overflow: hidden;
+            background: #0f172a;
+            margin-bottom: 1.5rem;
+            border: 1px solid var(--card-border);
+        }
+
+        .movie-preview-title {
+            font-size: 1.4rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+        }
+
+        .movie-preview-badge {
+            display: inline-block;
+            padding: 0.25rem 0.5rem;
+            background: rgba(99, 102, 241, 0.15);
+            border: 1px solid rgba(99, 102, 241, 0.3);
+            color: #a5b4fc;
+            font-size: 0.75rem;
+            border-radius: 6px;
+            width: fit-content;
+            margin-bottom: 1rem;
+        }
+
+        .movie-preview-meta-row {
+            display: flex;
+            gap: 1.5rem;
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            border-top: 1px solid rgba(255, 255, 255, 0.05);
+            padding-top: 1rem;
+        }
+
+        .movie-preview-meta-item strong {
+            display: block;
+            color: var(--text-main);
+            margin-top: 0.15rem;
+        }
+
+        .selection-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 2rem;
+        }
+
+        .picker-section-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+            margin-bottom: 1rem;
+            color: var(--text-main);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .picker-section-title svg {
+            width: 18px;
+            height: 18px;
+            stroke: #6366f1;
+            fill: none;
+        }
+
+        /* Horizontal date scroll */
+        .date-carousel {
+            display: flex;
+            gap: 0.75rem;
+            overflow-x: auto;
+            padding-bottom: 0.75rem;
+        }
+
+        .date-chip {
+            flex: 0 0 75px;
+            height: 85px;
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--card-border);
+            border-radius: 12px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .date-chip:hover {
+            border-color: rgba(99, 102, 241, 0.4);
+            background: rgba(99, 102, 241, 0.05);
+        }
+
+        .date-chip.selected {
+            background: var(--primary-grad);
+            border-color: transparent;
+            box-shadow: 0 4px 15px rgba(168, 85, 247, 0.4);
+        }
+
+        .date-chip .day-name {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            margin-bottom: 0.25rem;
+            text-transform: uppercase;
+        }
+
+        .date-chip.selected .day-name {
+            color: rgba(255, 255, 255, 0.8);
+        }
+
+        .date-chip .day-number {
+            font-size: 1.25rem;
+            font-weight: 700;
+        }
+
+        /* Time slots style */
+        .time-group {
+            margin-bottom: 1.5rem;
+        }
+
+        .time-group-title {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            margin-bottom: 0.75rem;
+            font-weight: 500;
+        }
+
+        .time-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(90px, 1fr));
+            gap: 0.75rem;
+        }
+
+        .time-chip {
+            padding: 0.75rem;
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--card-border);
+            border-radius: 10px;
+            text-align: center;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 0.9rem;
+            transition: all 0.2s ease;
+        }
+
+        .time-chip:hover {
+            border-color: rgba(99, 102, 241, 0.4);
+            background: rgba(99, 102, 241, 0.05);
+        }
+
+        .time-chip.selected {
+            background: var(--primary-grad);
+            border-color: transparent;
+            box-shadow: 0 4px 12px rgba(99, 102, 241, 0.4);
+        }
+
+        .time-chip .available-seats {
+            display: block;
+            font-size: 0.65rem;
+            font-weight: 400;
+            color: var(--text-muted);
+            margin-top: 0.15rem;
+        }
+
+        .time-chip.selected .available-seats {
+            color: rgba(255, 255, 255, 0.8);
+        }
+
+        .nav-buttons {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 2rem;
+            border-top: 1px solid rgba(255, 255, 255, 0.05);
+            padding-top: 1.5rem;
+        }
+
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--card-border);
+            color: var(--text-main);
+            padding: 0.85rem 1.5rem;
+            border-radius: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .btn-secondary svg {
+            width: 16px;
+            height: 16px;
+            stroke: var(--text-main);
+            fill: none;
+        }
+
+        /* 4. Seats View Style */
+        .seat-view-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .screen-container {
+            width: 100%;
+            max-width: 600px;
+            margin: 1.5rem 0 3.5rem 0;
+            position: relative;
+            text-align: center;
+        }
+
+        .screen-curve {
+            width: 100%;
+            height: 12px;
+            background: linear-gradient(to bottom, #818cf8, transparent);
+            border-radius: 50% 50% 0 0;
+            box-shadow: 0 -10px 40px 10px rgba(129, 140, 248, 0.3);
+        }
+
+        .screen-text {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            letter-spacing: 6px;
+            margin-top: 0.5rem;
+            text-transform: uppercase;
+        }
+
+        /* Seat Legends */
+        .seat-legend {
+            display: flex;
+            justify-content: center;
+            gap: 1.5rem;
+            margin-bottom: 2.5rem;
+            flex-wrap: wrap;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.8rem;
+            color: var(--text-muted);
+        }
+
+        .legend-dot {
+            width: 16px;
+            height: 16px;
+            border-radius: 4px;
+        }
+
+        .legend-dot.available {
+            background: var(--seat-available);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+        }
+
+        .legend-dot.selected {
+            background: var(--seat-selected);
+            box-shadow: 0 0 8px rgba(16, 185, 129, 0.6);
+        }
+
+        .legend-dot.reserved {
+            background: var(--seat-reserved);
+        }
+
+        .legend-dot.vip {
+            background: var(--seat-vip);
+            border: 1px solid rgba(245, 158, 11, 0.3);
+        }
+
+        /* Seat Grid Layout */
+        .seats-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 0.65rem;
+            margin-bottom: 3rem;
+            background: rgba(0, 0, 0, 0.15);
+            padding: 1.5rem;
+            border-radius: 16px;
+            border: 1px solid rgba(255, 255, 255, 0.03);
+        }
+
+        .seat-row {
+            display: flex;
+            align-items: center;
+            gap: 0.65rem;
+        }
+
+        .row-label {
+            width: 24px;
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            font-weight: 700;
+            text-align: center;
+        }
+
+        .seat-btn {
+            width: 32px;
+            height: 32px;
+            border-radius: 6px;
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            background: var(--seat-available);
+            cursor: pointer;
+            transition: all 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            position: relative;
+        }
+
+        /* Space columns for walkway */
+        .seat-btn:nth-child(3),
+        .seat-btn:nth-child(9) {
+            margin-right: 1.25rem;
+        }
+
+        .seat-btn:hover:not(.reserved) {
+            transform: scale(1.15);
+            border-color: #10b981;
+            box-shadow: 0 0 10px rgba(16, 185, 129, 0.4);
+        }
+
+        .seat-btn.selected {
+            background: var(--seat-selected);
+            border-color: transparent;
+            transform: scale(1.1);
+            box-shadow: 0 0 12px rgba(16, 185, 129, 0.6);
+        }
+
+        .seat-btn.reserved {
+            background: var(--seat-reserved);
+            border-color: transparent;
+            opacity: 0.45;
+            cursor: not-allowed;
+        }
+
+        .seat-btn.vip {
+            border-color: var(--seat-vip);
+        }
+        
+        .seat-btn.vip:hover:not(.reserved):not(.selected) {
+            border-color: var(--seat-vip);
+            box-shadow: 0 0 10px rgba(245, 158, 11, 0.5);
+        }
+
+        .seat-btn.vip.selected {
+            background: var(--seat-selected);
+            border-color: transparent;
+        }
+
+        /* Summary panel under seats */
+        .summary-bar {
+            width: 100%;
+            max-width: 600px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid var(--card-border);
+            padding: 1.25rem 1.75rem;
+            border-radius: 12px;
+            margin-bottom: 2rem;
+        }
+
+        .summary-label {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            margin-bottom: 0.25rem;
+        }
+
+        .summary-value {
+            font-size: 1.25rem;
+            font-weight: 700;
+        }
+
+        .summary-value span {
+            font-size: 0.9rem;
+            color: var(--text-muted);
+            font-weight: 400;
+        }
+
+        /* 5. Ticket Confirmation View */
+        .ticket-view-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 500px;
+        }
+
+        /* Elegant Movie Ticket Card */
+        .ticket-card {
+            background: radial-gradient(circle at 0% 100%, transparent 12px, rgba(17, 25, 40, 0.7) 13px),
+                        radial-gradient(circle at 100% 100%, transparent 12px, rgba(17, 25, 40, 0.7) 13px),
+                        radial-gradient(circle at 0% 0%, transparent 12px, rgba(17, 25, 40, 0.7) 13px),
+                        radial-gradient(circle at 100% 0%, transparent 12px, rgba(17, 25, 40, 0.7) 13px);
+            background-color: rgba(17, 25, 40, 0.75);
+            border: 1px solid var(--card-border);
+            width: 100%;
+            max-width: 380px;
+            border-radius: 20px;
+            backdrop-filter: blur(20px);
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+            overflow: hidden;
+            position: relative;
+            margin-bottom: 2rem;
+            animation: slideUpTicket 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        @keyframes slideUpTicket {
+            from {
+                opacity: 0;
+                transform: translateY(40px) scale(0.95);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+
+        /* Perforated separator line */
+        .ticket-card::after {
+            content: '';
+            position: absolute;
+            bottom: 110px;
+            left: 0;
+            right: 0;
+            height: 1px;
+            border-bottom: 2px dashed rgba(255, 255, 255, 0.15);
+        }
+
+        /* Notches for perforated line */
+        .ticket-notches {
+            position: absolute;
+            bottom: 98px;
+            left: -12px;
+            right: -12px;
+            display: flex;
+            justify-content: space-between;
+            pointer-events: none;
+            z-index: 10;
+        }
+
+        .ticket-notch {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: var(--bg-color);
+            border: 1px solid var(--card-border);
+        }
+
+        .ticket-header {
+            padding: 1.5rem 1.75rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .ticket-brand {
+            font-weight: 700;
+            font-size: 1.1rem;
+            background: var(--accent-grad);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .ticket-status {
+            font-size: 0.7rem;
+            background: rgba(16, 185, 129, 0.15);
+            color: #10b981;
+            padding: 0.25rem 0.5rem;
+            border-radius: 6px;
+            border: 1px solid rgba(16, 185, 129, 0.3);
+            font-weight: 600;
+        }
+
+        .ticket-body {
+            padding: 1.75rem;
+        }
+
+        .ticket-movie-title {
+            font-size: 1.4rem;
+            font-weight: 700;
+            margin-bottom: 1.25rem;
+            line-height: 1.3;
+        }
+
+        .ticket-details-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 1.25rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .ticket-detail-item {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .ticket-detail-label {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            margin-bottom: 0.25rem;
+        }
+
+        .ticket-detail-value {
+            font-size: 0.95rem;
+            font-weight: 600;
+        }
+
+        .ticket-footer {
+            height: 110px;
+            padding: 1rem 1.75rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .ticket-barcodes {
+            display: flex;
+            flex-direction: column;
+            gap: 0.25rem;
+        }
+
+        .ticket-ref {
+            font-size: 0.7rem;
+            color: var(--text-muted);
+            font-family: monospace;
+        }
+
+        /* SVG Barcode mock */
+        .barcode-svg {
+            width: 140px;
+            height: 38px;
+        }
+
+        .qrcode-svg {
+            width: 60px;
+            height: 60px;
+            background: white;
+            padding: 4px;
+            border-radius: 6px;
+        }
+
+        .success-checkmark {
+            margin-bottom: 1.5rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .success-checkmark svg {
+            width: 64px;
+            height: 64px;
+            stroke: #10b981;
+            fill: none;
+            stroke-width: 2.5;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+            filter: drop-shadow(0 0 10px rgba(16, 185, 129, 0.4));
+        }
+
+        .success-title {
+            font-size: 1.6rem;
+            font-weight: 700;
+            text-align: center;
+        }
+
+        .success-subtitle {
+            font-size: 0.9rem;
+            color: var(--text-muted);
+            text-align: center;
+            max-width: 320px;
+            margin-bottom: 1.5rem;
+        }
+
+        .btn-block {
+            width: 100%;
+            max-width: 380px;
+        }
+
+        /* Modal styling for final confirmation */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(6, 9, 19, 0.8);
+            backdrop-filter: blur(8px);
+            z-index: 1000;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+        }
+
+        .modal-overlay.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .modal-content {
+            background: rgba(17, 25, 40, 0.85);
+            border: 1px solid var(--card-border);
+            border-radius: 24px;
+            backdrop-filter: blur(20px);
+            max-width: 480px;
+            width: 90%;
+            padding: 2rem;
+            transform: scale(0.9);
+            transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            box-shadow: 0 25px 50px rgba(0, 0, 0, 0.5);
+        }
+
+        .modal-overlay.active .modal-content {
+            transform: scale(1);
+        }
+
+        .modal-title {
+            font-size: 1.4rem;
+            font-weight: 700;
+            margin-bottom: 1.5rem;
+            text-align: center;
+        }
+
+        .modal-summary-list {
+            list-style: none;
+            margin-bottom: 2rem;
+            background: rgba(0, 0, 0, 0.15);
+            border-radius: 12px;
+            padding: 1.25rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .modal-summary-item {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.95rem;
+        }
+
+        .modal-summary-label {
+            color: var(--text-muted);
+        }
+
+        .modal-summary-val {
+            font-weight: 600;
+        }
+
+        .modal-summary-val.highlight {
+            color: #818cf8;
+            font-size: 1.1rem;
+            font-weight: 700;
+        }
+
+        .modal-buttons {
+            display: flex;
+            gap: 1rem;
+        }
+
+        .modal-buttons button {
+            flex: 1;
+        }
+
+        /* SVG Color definitions helper */
+        #svg-defs {
+            position: absolute;
+            width: 0;
+            height: 0;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- SVG Gradients Definition -->
+    <svg id="svg-defs">
+        <defs>
+            <linearGradient id="logo-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#818cf8" />
+                <stop offset="100%" stop-color="#c084fc" />
+            </linearGradient>
+            <!-- Movie Posters Gradients -->
+            <linearGradient id="poster1-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#31105e" />
+                <stop offset="50%" stop-color="#701a75" />
+                <stop offset="100%" stop-color="#f43f5e" />
+            </linearGradient>
+            <linearGradient id="poster2-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#042f2e" />
+                <stop offset="50%" stop-color="#0f766e" />
+                <stop offset="100%" stop-color="#06b6d4" />
+            </linearGradient>
+            <linearGradient id="poster3-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#1e1b4b" />
+                <stop offset="50%" stop-color="#312e81" />
+                <stop offset="100%" stop-color="#fbbf24" />
+            </linearGradient>
+            <linearGradient id="poster4-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#14532d" />
+                <stop offset="50%" stop-color="#064e3b" />
+                <stop offset="100%" stop-color="#64748b" />
+            </linearGradient>
+        </defs>
+    </svg>
+
+    <!-- Global Header (Hidden initially on login screen) -->
+    <header id="global-header" class="header-hidden">
+        <div class="logo" onclick="navigateTo('movies')">
+            <!-- Movie camera / reel SVG icon -->
+            <svg viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="input-icon" style="position: relative; left: 0; pointer-events: none;">
+                <rect x="2" y="2" width="20" height="20" rx="2.18" ry="2.18"></rect>
+                <line x1="7" y1="2" x2="7" y2="22"></line>
+                <line x1="17" y1="2" x2="17" y2="22"></line>
+                <line x1="2" y1="12" x2="22" y2="12"></line>
+                <line x1="2" y1="7" x2="7" y2="7"></line>
+                <line x1="2" y1="17" x2="7" y2="17"></line>
+                <line x1="17" y1="17" x2="22" y2="17"></line>
+                <line x1="17" y1="7" x2="22" y2="7"></line>
+            </svg>
+            CINEVERSE
+        </div>
+        <div class="user-menu">
+            <div class="user-welcome">안녕하세요, <span id="welcome-username">사용자</span>님!</div>
+            <button class="btn-logout" onclick="logout()">로그아웃</button>
+        </div>
+    </header>
+
+    <main>
+        <!-- 1. LOGIN VIEW -->
+        <section id="view-login" class="view-section active">
+            <div class="glass-card login-container">
+                <h1 class="login-logo">CINEVERSE</h1>
+                <p class="login-subtitle">프리미엄 영화 예매 포털에 로그인하세요</p>
+                
+                <form id="login-form" onsubmit="handleLogin(event)">
+                    <div class="form-group">
+                        <label for="username">아이디 (ID)</label>
+                        <div class="input-wrapper">
+                            <svg class="input-icon" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                                <circle cx="12" cy="7" r="4"></circle>
+                            </svg>
+                            <input type="text" id="username" class="form-control" placeholder="아이디를 입력하세요" required autocomplete="username">
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="password">비밀번호 (Password)</label>
+                        <div class="input-wrapper">
+                            <svg class="input-icon" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                                <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                            </svg>
+                            <input type="password" id="password" class="form-control" placeholder="비밀번호를 입력하세요" required autocomplete="current-password">
+                        </div>
+                    </div>
+                    
+                    <div class="error-msg" id="login-error">올바른 로그인 정보를 입력해주세요.</div>
+                    
+                    <button type="submit" class="btn-primary">
+                        입장하기
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                            <polyline points="9 18 15 12 9 6"></polyline>
+                        </svg>
+                    </button>
+                </form>
+            </div>
+        </section>
+
+        <!-- 2. MOVIE SELECTION VIEW -->
+        <section id="view-movies" class="view-section">
+            <div class="section-header">
+                <h1 class="section-title">상영 중인 영화</h1>
+                <p class="section-desc">현재 영화관에서 절찬리에 상영 중인 작품을 만나보세요.</p>
+            </div>
+            
+            <div class="movie-grid" id="movie-list-container">
+                <!-- Movie cards are injected dynamically via JavaScript -->
+            </div>
+        </section>
+
+        <!-- 3. DATE & TIME SELECTION VIEW -->
+        <section id="view-datetime" class="view-section">
+            <div class="glass-card">
+                <div class="datetime-layout">
+                    <!-- Left: Movie Preview Card -->
+                    <div class="movie-preview-card" id="datetime-movie-preview">
+                        <!-- Content loaded dynamically -->
+                    </div>
+
+                    <!-- Right: Selection Panel -->
+                    <div class="selection-panel">
+                        <!-- Date Picker -->
+                        <div>
+                            <h2 class="picker-section-title">
+                                <svg viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+                                관람 날짜 선택
+                            </h2>
+                            <div class="date-carousel" id="date-picker-container">
+                                <!-- Dates loaded dynamically -->
+                            </div>
+                        </div>
+
+                        <!-- Time Picker -->
+                        <div>
+                            <h2 class="picker-section-title">
+                                <svg viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+                                상영 시간 선택
+                            </h2>
+                            <div class="time-group">
+                                <div class="time-group-title">리저브 2D 일반관</div>
+                                <div class="time-grid" id="time-picker-container">
+                                    <!-- Times loaded dynamically -->
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Navigation Buttons -->
+                        <div class="nav-buttons">
+                            <button class="btn-secondary" onclick="navigateTo('movies')">
+                                <svg viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
+                                영화 목록으로
+                            </button>
+                            <button class="btn-primary" style="margin-top:0;" id="btn-to-seats" onclick="proceedToSeats()">
+                                좌석 선택하기
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                                    <polyline points="9 18 15 12 9 6"></polyline>
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 4. SEAT SELECTION VIEW -->
+        <section id="view-seats" class="view-section">
+            <div class="glass-card seat-view-container">
+                <div class="section-header" style="text-align: center; margin-bottom: 1rem;">
+                    <h1 class="section-title">관람 좌석 예매</h1>
+                    <p class="section-desc" id="seats-movie-summary">영화제목 • 관람 일시 정보</p>
+                </div>
+
+                <!-- Projection Screen Representation -->
+                <div class="screen-container">
+                    <div class="screen-curve"></div>
+                    <div class="screen-text">SCREEN</div>
+                </div>
+
+                <!-- Seat Status Legends -->
+                <div class="seat-legend">
+                    <div class="legend-item">
+                        <div class="legend-dot available"></div>
+                        일반석 (14,000원)
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-dot vip"></div>
+                        프라임 스위트석 (18,000원)
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-dot selected"></div>
+                        선택한 좌석
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-dot reserved"></div>
+                        예매 완료
+                    </div>
+                </div>
+
+                <!-- The seat Grid container -->
+                <div class="seats-grid" id="seats-grid-container">
+                    <!-- Seat grid injected dynamically -->
+                </div>
+
+                <!-- Live Reservation Calculation Summary Bar -->
+                <div class="summary-bar">
+                    <div>
+                        <div class="summary-label">선택된 좌석</div>
+                        <div class="summary-value" id="summary-seats-list">선택한 좌석 없음</div>
+                    </div>
+                    <div style="text-align: right;">
+                        <div class="summary-label">최종 결제 금액</div>
+                        <div class="summary-value" id="summary-total-price">0<span>원</span></div>
+                    </div>
+                </div>
+
+                <!-- Navigation buttons -->
+                <div class="nav-buttons" style="width:100%; max-width:600px;">
+                    <button class="btn-secondary" onclick="navigateTo('datetime')">
+                        <svg viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
+                        시간 선택으로
+                    </button>
+                    <button class="btn-primary" style="margin-top:0;" id="btn-submit-booking" onclick="openConfirmationModal()" disabled>
+                        예약 확인하기
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                            <polyline points="9 18 15 12 9 6"></polyline>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- 5. TICKET VIEW (SUCCESS CONFIRMATION) -->
+        <section id="view-ticket" class="view-section">
+            <div class="ticket-view-container">
+                <div class="success-checkmark">
+                    <svg viewBox="0 0 24 24">
+                        <circle cx="12" cy="12" r="10" stroke="rgba(16, 185, 129, 0.2)" stroke-width="1.5"></circle>
+                        <path d="M9 11l3 3 6-6"></path>
+                    </svg>
+                    <h2 class="success-title">영화 예매 완료!</h2>
+                    <p class="success-subtitle">예약이 확정되었습니다. 입장 시 모바일 티켓을 극장 직원에게 제시해 주세요.</p>
+                </div>
+
+                <!-- Movie Ticket -->
+                <div class="ticket-card" id="ticket-card-content">
+                    <div class="ticket-notches">
+                        <div class="ticket-notch"></div>
+                        <div class="ticket-notch"></div>
+                    </div>
+                    <div class="ticket-header">
+                        <span class="ticket-brand">CINEVERSE E-TICKET</span>
+                        <span class="ticket-status">CONFIRMED</span>
+                    </div>
+                    <div class="ticket-body">
+                        <h3 class="ticket-movie-title" id="ticket-movie-title">영화 제목</h3>
+                        <div class="ticket-details-grid">
+                            <div class="ticket-detail-item">
+                                <span class="ticket-detail-label">DATE</span>
+                                <span class="ticket-detail-value" id="ticket-date">2026. 06. 21</span>
+                            </div>
+                            <div class="ticket-detail-item">
+                                <span class="ticket-detail-label">TIME</span>
+                                <span class="ticket-detail-value" id="ticket-time">18:15</span>
+                            </div>
+                            <div class="ticket-detail-item">
+                                <span class="ticket-detail-label">SEATS</span>
+                                <span class="ticket-detail-value" id="ticket-seats">C4, C5</span>
+                            </div>
+                            <div class="ticket-detail-item">
+                                <span class="ticket-detail-label">THEATER</span>
+                                <span class="ticket-detail-value">프리미엄 1관 (4F)</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="ticket-footer">
+                        <div class="ticket-barcodes">
+                            <!-- SVG Barcode representation -->
+                            <svg class="barcode-svg" viewBox="0 0 100 30" preserveAspectRatio="none">
+                                <g fill="rgba(255,255,255,0.75)">
+                                    <rect x="0" width="2" height="30"></rect>
+                                    <rect x="3" width="1" height="30"></rect>
+                                    <rect x="5" width="3" height="30"></rect>
+                                    <rect x="9" width="1" height="30"></rect>
+                                    <rect x="11" width="2" height="30"></rect>
+                                    <rect x="15" width="4" height="30"></rect>
+                                    <rect x="20" width="1" height="30"></rect>
+                                    <rect x="22" width="2" height="30"></rect>
+                                    <rect x="25" width="3" height="30"></rect>
+                                    <rect x="29" width="1" height="30"></rect>
+                                    <rect x="31" width="4" height="30"></rect>
+                                    <rect x="36" width="2" height="30"></rect>
+                                    <rect x="39" width="1" height="30"></rect>
+                                    <rect x="41" width="3" height="30"></rect>
+                                    <rect x="45" width="2" height="30"></rect>
+                                    <rect x="48" width="1" height="30"></rect>
+                                    <rect x="50" width="4" height="30"></rect>
+                                    <rect x="55" width="2" height="30"></rect>
+                                    <rect x="58" width="3" height="30"></rect>
+                                    <rect x="62" width="1" height="30"></rect>
+                                    <rect x="64" width="2" height="30"></rect>
+                                    <rect x="67" width="4" height="30"></rect>
+                                    <rect x="72" width="1" height="30"></rect>
+                                    <rect x="74" width="3" height="30"></rect>
+                                    <rect x="78" width="2" height="30"></rect>
+                                    <rect x="81" width="1" height="30"></rect>
+                                    <rect x="83" width="4" height="30"></rect>
+                                    <rect x="88" width="2" height="30"></rect>
+                                    <rect x="91" width="1" height="30"></rect>
+                                    <rect x="93" width="3" height="30"></rect>
+                                    <rect x="97" width="3" height="30"></rect>
+                                </g>
+                            </svg>
+                            <span class="ticket-ref" id="ticket-booking-ref">CV-8302-8493</span>
+                        </div>
+                        <!-- SVG QR Code representation -->
+                        <svg class="qrcode-svg" viewBox="0 0 29 29" fill="none">
+                            <rect width="29" height="29" fill="white"/>
+                            <path d="M0 0h7v7H0zm2 2h3v3H2zm12 0h1v1h-1zm1 1h1v1h-1zm-2 2h2v1h-2zm-3-5h7v7h-7zm2 2h3v3h-3zm12 0h1v1h-1zm-1 3h3v1h-3zm2-3h1v1h-1zm1 2h1v1h-1zm-3 8h7v7h-7zm2 2h3v3h-3zm-14 2h1v1h-1zm2 1h1v1h-1zm-2-3h2v1h-2zm3 2h1v1h-1zm5-4h1v1h-1zm1 2h1v2h-1zm1-1h1v1h-1zm2 1h1v2h-1zm-4 3h1v1h-1zm3 1h1v1h-1zm-2 1h2v1h-2zm4-3h1v1h-1zm1 2h1v1h-1zm-4-4h2v1h-2zm1-2h1v1h-1zm3-2h2v1h-2z" fill="#000"/>
+                        </svg>
+                    </div>
+                </div>
+
+                <button class="btn-primary btn-block" onclick="resetToDashboard()">
+                    메인 홈으로 이동
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+                        <polyline points="9 22 9 12 15 12 15 22"></polyline>
+                    </svg>
+                </button>
+            </div>
+        </section>
+    </main>
+
+    <!-- CONFIRMATION DIALOG MODAL (OVERLAY) -->
+    <div class="modal-overlay" id="confirm-modal">
+        <div class="modal-content">
+            <h2 class="modal-title">예매 정보 확인</h2>
+            <p style="text-align: center; color: var(--text-muted); margin-bottom: 1.5rem; font-size: 0.9rem;">
+                선택하신 예매 정보를 다시 한번 확인해 주세요.
+            </p>
+            <ul class="modal-summary-list">
+                <li class="modal-summary-item">
+                    <span class="modal-summary-label">영화명</span>
+                    <span class="modal-summary-val" id="modal-movie-title">영화 제목</span>
+                </li>
+                <li class="modal-summary-item">
+                    <span class="modal-summary-label">상영 시간</span>
+                    <span class="modal-summary-val" id="modal-datetime">2026년 06월 21일 18:15</span>
+                </li>
+                <li class="modal-summary-item">
+                    <span class="modal-summary-label">선택 좌석</span>
+                    <span class="modal-summary-val" id="modal-seats">C4, C5</span>
+                </li>
+                <li class="modal-summary-item">
+                    <span class="modal-summary-label">결제 요금</span>
+                    <span class="modal-summary-val highlight" id="modal-price">28,000원</span>
+                </li>
+            </ul>
+            <div class="modal-buttons">
+                <button class="btn-secondary" onclick="closeConfirmationModal()">취소</button>
+                <button class="btn-primary" style="margin-top:0;" onclick="confirmBooking()">예매 확정</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Application Script -->
+    <script>
+        // MOCK DATA
+        const MOVIES = [
+            {
+                id: 'avengers',
+                title: '어벤져스: 엔드게임',
+                genre: 'Action, Sci-Fi',
+                duration: 181,
+                rating: 4.9,
+                badge: '12세 관람가',
+                posterGrad: 'poster1-grad',
+                posterSvg: `<svg class="movie-poster-svg" viewBox="0 0 200 300">
+                    <rect width="100%" height="100%" fill="url(#poster1-grad)"/>
+                    <g transform="translate(100, 130)">
+                        <circle r="45" fill="none" stroke="rgba(255,255,255,0.15)" stroke-width="2"/>
+                        <path d="M-20,35 L0,-35 L20,35" fill="none" stroke="#fff" stroke-width="8" stroke-linejoin="round" stroke-linecap="round"/>
+                        <line x1="-12" y1="12" x2="12" y2="12" stroke="#fff" stroke-width="8" stroke-linecap="round"/>
+                    </g>
+                    <g fill="rgba(255,255,255,0.2)" font-size="9" text-anchor="middle" font-weight="700">
+                        <text x="100" y="220" letter-spacing="4">THE ENDGAME</text>
+                    </g>
+                </svg>`
+            },
+            {
+                id: 'inception',
+                title: '인셉션',
+                genre: 'SF, Action, Thriller',
+                duration: 148,
+                rating: 4.8,
+                badge: '15세 관람가',
+                posterGrad: 'poster2-grad',
+                posterSvg: `<svg class="movie-poster-svg" viewBox="0 0 200 300">
+                    <rect width="100%" height="100%" fill="url(#poster2-grad)"/>
+                    <g transform="translate(100, 135)" stroke="rgba(255,255,255,0.7)" fill="none" stroke-width="2">
+                        <rect x="-40" y="-40" width="80" height="80" rx="4"/>
+                        <rect x="-30" y="-30" width="60" height="60" rx="4"/>
+                        <rect x="-20" y="-20" width="40" height="40" rx="4"/>
+                        <circle cx="0" cy="0" r="8" fill="#06b6d4" stroke="none"/>
+                    </g>
+                    <g fill="rgba(255,255,255,0.3)" font-size="8" text-anchor="middle" font-weight="700">
+                        <text x="100" y="220" letter-spacing="6">YOUR MIND IS THE SCENE</text>
+                    </g>
+                </svg>`
+            },
+            {
+                id: 'lalaland',
+                title: '라라랜드',
+                genre: 'Romance, Musical',
+                duration: 127,
+                rating: 4.7,
+                badge: '12세 관람가',
+                posterGrad: 'poster3-grad',
+                posterSvg: `<svg class="movie-poster-svg" viewBox="0 0 200 300">
+                    <rect width="100%" height="100%" fill="url(#poster3-grad)"/>
+                    <g transform="translate(60, 90)">
+                        <circle cx="40" cy="40" r="50" fill="rgba(251, 191, 36, 0.15)"/>
+                        <circle cx="40" cy="40" r="30" fill="rgba(251, 191, 36, 0.25)"/>
+                    </g>
+                    <!-- Lamppost -->
+                    <g stroke="#fbbf24" stroke-width="2" fill="none">
+                        <line x1="140" y1="200" x2="140" y2="100"/>
+                        <path d="M140,100 C140,85 125,85 125,85"/>
+                        <circle cx="125" cy="85" r="5" fill="#fbbf24"/>
+                        <polygon points="125,85 105,180 155,180" fill="rgba(251, 191, 36, 0.15)" stroke="none"/>
+                    </g>
+                    <g fill="rgba(255,255,255,0.3)" font-size="8" text-anchor="middle" font-weight="700">
+                        <text x="100" y="230" letter-spacing="3">HERE'S TO THE FOOLS</text>
+                        <text x="100" y="242" letter-spacing="3">WHO DREAM</text>
+                    </g>
+                </svg>`
+            },
+            {
+                id: 'parasite',
+                title: '기생충',
+                genre: 'Drama, Thriller',
+                duration: 132,
+                rating: 4.8,
+                badge: '15세 관람가',
+                posterGrad: 'poster4-grad',
+                posterSvg: `<svg class="movie-poster-svg" viewBox="0 0 200 300">
+                    <rect width="100%" height="100%" fill="url(#poster4-grad)"/>
+                    <rect x="25" y="60" width="150" height="70" fill="rgba(255,255,255,0.06)" stroke="rgba(255,255,255,0.1)"/>
+                    <rect x="65" y="160" width="70" height="100" fill="rgba(0,0,0,0.4)" stroke="rgba(255,255,255,0.05)"/>
+                    <rect x="40" y="90" width="55" height="10" fill="#fff"/>
+                    <rect x="110" y="190" width="55" height="10" fill="#000"/>
+                    <g fill="rgba(255,255,255,0.3)" font-size="8" text-anchor="middle" font-weight="700">
+                        <text x="100" y="145" letter-spacing="4">THE INTRUDER</text>
+                    </g>
+                </svg>`
+            }
+        ];
+
+        const SEAT_PRICES = {
+            A: 14000, B: 14000,
+            C: 18000, D: 18000, E: 18000,
+            F: 14000
+        };
+
+        const ROW_LABELS = ['A', 'B', 'C', 'D', 'E', 'F'];
+        const SEATS_PER_ROW = 10;
+
+        // APPLICATION STATE
+        let state = {
+            currentUser: null,
+            currentView: 'login',
+            booking: {
+                movie: null,
+                date: null,
+                time: null,
+                selectedSeats: []
+            }
+        };
+
+        // DOM INITIALIZATION
+        window.addEventListener('DOMContentLoaded', () => {
+            renderMovieList();
+            initAppFromStorage();
+            setupKeyboardEvents();
+        });
+
+        // Initialize local storage database structure for reservations if not exists
+        function getReservationsDb() {
+            let db = localStorage.getItem('cineverse_reservations');
+            if (!db) {
+                db = {};
+                // Pre-populate some bookings to make seat maps look interactive
+                MOVIES.forEach(movie => {
+                    const todayStr = getFormattedDate(0).dateStr;
+                    db[`${movie.id}_${todayStr}_15:30`] = ['C4', 'C5', 'A1', 'D8'];
+                    db[`${movie.id}_${todayStr}_18:15`] = ['B2', 'B3', 'E5', 'E6', 'F9'];
+                });
+                localStorage.setItem('cineverse_reservations', JSON.stringify(db));
+            } else {
+                db = JSON.parse(db);
+            }
+            return db;
+        }
+
+        function saveReservationsDb(db) {
+            localStorage.setItem('cineverse_reservations', JSON.stringify(db));
+        }
+
+        // Restore user session if page reloads
+        function initAppFromStorage() {
+            const savedUser = sessionStorage.getItem('cineverse_user');
+            if (savedUser) {
+                state.currentUser = savedUser;
+                document.getElementById('welcome-username').textContent = savedUser;
+                document.getElementById('global-header').classList.remove('header-hidden');
+                navigateTo('movies');
+            } else {
+                navigateTo('login');
+            }
+        }
+
+        // Navigation Controller
+        function navigateTo(viewId) {
+            // Hide all views
+            document.querySelectorAll('.view-section').forEach(section => {
+                section.classList.remove('active');
+            });
+
+            // Show target view
+            const targetView = document.getElementById(`view-${viewId}`);
+            if (targetView) {
+                targetView.classList.add('active');
+                state.currentView = viewId;
+                window.scrollTo(0, 0);
+            }
+
+            // Custom load operations
+            if (viewId === 'datetime') {
+                renderDateTimePicker();
+            } else if (viewId === 'seats') {
+                renderSeatMap();
+            }
+        }
+
+        // 1. LOGIN CONTROLLER
+        function handleLogin(event) {
+            event.preventDefault();
+            const usernameInput = document.getElementById('username');
+            const passwordInput = document.getElementById('password');
+            const errorMsg = document.getElementById('login-error');
+
+            const id = usernameInput.value.trim();
+            const pw = passwordInput.value;
+
+            // Simple client-side mock login logic
+            if (id.length >= 2 && pw.length >= 4) {
+                state.currentUser = id;
+                sessionStorage.setItem('cineverse_user', id);
+                document.getElementById('welcome-username').textContent = id;
+                
+                // Show header
+                document.getElementById('global-header').classList.remove('header-hidden');
+                
+                // Reset form & error
+                usernameInput.value = '';
+                passwordInput.value = '';
+                errorMsg.style.opacity = 0;
+                
+                // Route to movie list
+                navigateTo('movies');
+            } else {
+                errorMsg.textContent = "아이디는 2자 이상, 비밀번호는 4자 이상 입력해 주세요.";
+                errorMsg.style.opacity = 1;
+            }
+        }
+
+        function logout() {
+            state.currentUser = null;
+            sessionStorage.removeItem('cineverse_user');
+            document.getElementById('global-header').classList.add('header-hidden');
+            navigateTo('login');
+        }
+
+        // 2. MOVIE LIST RENDERER
+        function renderMovieList() {
+            const container = document.getElementById('movie-list-container');
+            container.innerHTML = '';
+
+            MOVIES.forEach(movie => {
+                const card = document.createElement('div');
+                card.className = 'movie-card';
+                card.onclick = () => selectMovie(movie.id);
+
+                card.innerHTML = `
+                    <div class="movie-poster-wrapper">
+                        ${movie.posterSvg}
+                        <div class="movie-rating-badge">
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="#f59e0b" stroke="#f59e0b">
+                                <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+                            </svg>
+                            ${movie.rating.toFixed(1)}
+                        </div>
+                    </div>
+                    <div class="movie-info">
+                        <span class="movie-genre">${movie.genre}</span>
+                        <h3 class="movie-title">${movie.title}</h3>
+                        <div class="movie-meta">
+                            <span class="movie-preview-badge" style="margin-bottom:0; font-size:0.7rem; padding:0.15rem 0.35rem;">
+                                ${movie.badge}
+                            </span>
+                            <span class="movie-duration">
+                                <svg viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+                                ${movie.duration}분
+                            </span>
+                        </div>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        function selectMovie(movieId) {
+            const selected = MOVIES.find(m => m.id === movieId);
+            if (selected) {
+                state.booking.movie = selected;
+                // Set default date to today and default time to null
+                state.booking.date = getFormattedDate(0).dateStr;
+                state.booking.time = null;
+                state.booking.selectedSeats = [];
+                navigateTo('datetime');
+            }
+        }
+
+        // Helper: Date generation
+        function getFormattedDate(offsetDays) {
+            const date = new Date();
+            date.setDate(date.getDate() + offsetDays);
+            
+            const daysOfWeek = ['일', '월', '화', '수', '목', '금', '토'];
+            const dayName = daysOfWeek[date.getDay()];
+            const dayNum = date.getDate();
+            const month = date.getMonth() + 1;
+            const year = date.getFullYear();
+            
+            const mm = month < 10 ? '0' + month : month;
+            const dd = dayNum < 10 ? '0' + dayNum : dayNum;
+            const dateStr = `${year}-${mm}-${dd}`;
+
+            return {
+                dayName,
+                dayNum,
+                dateStr,
+                displayDate: `${year}년 ${month}월 ${dayNum}일`
+            };
+        }
+
+        // 3. DATE & TIME PICKER RENDERER
+        function renderDateTimePicker() {
+            const movie = state.booking.movie;
+            if (!movie) return;
+
+            const previewCard = document.getElementById('datetime-movie-preview');
+            previewCard.innerHTML = `
+                <div class="movie-preview-poster">
+                    ${movie.posterSvg}
+                </div>
+                <span class="movie-preview-badge">${movie.badge}</span>
+                <h3 class="movie-preview-title">${movie.title}</h3>
+                <div class="movie-preview-meta-row">
+                    <div class="movie-preview-meta-item">
+                        장르 <strong>${movie.genre}</strong>
+                    </div>
+                    <div class="movie-preview-meta-item">
+                        러닝타임 <strong>${movie.duration}분</strong>
+                    </div>
+                </div>
+            `;
+
+            const dateContainer = document.getElementById('date-picker-container');
+            dateContainer.innerHTML = '';
+            
+            for (let i = 0; i < 5; i++) {
+                const dateObj = getFormattedDate(i);
+                const chip = document.createElement('div');
+                chip.className = `date-chip ${state.booking.date === dateObj.dateStr ? 'selected' : ''}`;
+                
+                let dayColorStyle = '';
+                if (dateObj.dayName === '일') dayColorStyle = 'color: #f87171;';
+                if (dateObj.dayName === '토') dayColorStyle = 'color: #60a5fa;';
+
+                chip.innerHTML = `
+                    <span class="day-name" style="${state.booking.date === dateObj.dateStr ? '' : dayColorStyle}">${dateObj.dayName}</span>
+                    <span class="day-number">${dateObj.dayNum}</span>
+                `;
+                chip.onclick = () => selectDate(dateObj.dateStr);
+                dateContainer.appendChild(chip);
+            }
+
+            const timeContainer = document.getElementById('time-picker-container');
+            timeContainer.innerHTML = '';
+            
+            const times = ['09:30', '12:45', '15:30', '18:15', '21:00', '23:45'];
+            const db = getReservationsDb();
+
+            times.forEach(t => {
+                const key = `${movie.id}_${state.booking.date}_${t}`;
+                const reservedSeats = db[key] || [];
+                const totalSeats = ROW_LABELS.length * SEATS_PER_ROW;
+                const availableCount = totalSeats - reservedSeats.length;
+
+                const chip = document.createElement('div');
+                chip.className = `time-chip ${state.booking.time === t ? 'selected' : ''}`;
+                chip.innerHTML = `
+                    ${t}
+                    <span class="available-seats">${availableCount}석 남음</span>
+                `;
+                chip.onclick = () => selectTime(t);
+                timeContainer.appendChild(chip);
+            });
+
+            updateProceedButton();
+        }
+
+        function selectDate(dateStr) {
+            state.booking.date = dateStr;
+            state.booking.time = null;
+            state.booking.selectedSeats = [];
+            renderDateTimePicker();
+        }
+
+        function selectTime(timeStr) {
+            state.booking.time = timeStr;
+            state.booking.selectedSeats = [];
+            renderDateTimePicker();
+        }
+
+        function updateProceedButton() {
+            const btn = document.getElementById('btn-to-seats');
+            if (state.booking.date && state.booking.time) {
+                btn.removeAttribute('disabled');
+            } else {
+                btn.setAttribute('disabled', 'true');
+            }
+        }
+
+        function proceedToSeats() {
+            if (state.booking.date && state.booking.time) {
+                navigateTo('seats');
+            }
+        }
+
+        // 4. SEAT MAP RENDERER & INTERACTION
+        function renderSeatMap() {
+            const movie = state.booking.movie;
+            const date = state.booking.date;
+            const time = state.booking.time;
+
+            if (!movie || !date || !time) return;
+
+            const dateParts = date.split('-');
+            const displayDateText = `${dateParts[0]}년 ${parseInt(dateParts[1])}월 ${parseInt(dateParts[2])}일`;
+            
+            document.getElementById('seats-movie-summary').textContent = `${movie.title} • ${displayDateText} ${time} 상영`;
+
+            const container = document.getElementById('seats-grid-container');
+            container.innerHTML = '';
+
+            const db = getReservationsDb();
+            const bookingKey = `${movie.id}_${date}_${time}`;
+            const reservedSeats = db[bookingKey] || [];
+
+            ROW_LABELS.forEach(row => {
+                const rowDiv = document.createElement('div');
+                rowDiv.className = 'seat-row';
+
+                const label = document.createElement('span');
+                label.className = 'row-label';
+                label.textContent = row;
+                rowDiv.appendChild(label);
+
+                for (let i = 1; i <= SEATS_PER_ROW; i++) {
+                    const seatId = `${row}${i}`;
+                    const btn = document.createElement('button');
+                    
+                    const isReserved = reservedSeats.includes(seatId);
+                    const isSelected = state.booking.selectedSeats.includes(seatId);
+                    const isVip = SEAT_PRICES[row] > 14000;
+
+                    btn.className = `seat-btn ${isReserved ? 'reserved' : ''} ${isSelected ? 'selected' : ''} ${isVip ? 'vip' : ''}`;
+                    btn.title = `좌석: ${seatId} (${SEAT_PRICES[row].toLocaleString()}원)`;
+                    
+                    if (!isReserved) {
+                        btn.onclick = () => toggleSeatSelection(seatId);
+                    } else {
+                        btn.disabled = true;
+                    }
+
+                    rowDiv.appendChild(btn);
+                }
+
+                const labelRight = document.createElement('span');
+                labelRight.className = 'row-label';
+                labelRight.textContent = row;
+                rowDiv.appendChild(labelRight);
+
+                container.appendChild(rowDiv);
+            });
+
+            updateSeatsSummary();
+        }
+
+        function toggleSeatSelection(seatId) {
+            const index = state.booking.selectedSeats.indexOf(seatId);
+            if (index > -1) {
+                state.booking.selectedSeats.splice(index, 1);
+            } else {
+                state.booking.selectedSeats.push(seatId);
+            }
+
+            renderSeatMap();
+        }
+
+        function updateSeatsSummary() {
+            const seatsListEl = document.getElementById('summary-seats-list');
+            const totalValEl = document.getElementById('summary-total-price');
+            const submitBtn = document.getElementById('btn-submit-booking');
+
+            const selected = state.booking.selectedSeats;
+            
+            if (selected.length === 0) {
+                seatsListEl.textContent = '선택한 좌석 없음';
+                totalValEl.innerHTML = `0<span>원</span>`;
+                submitBtn.setAttribute('disabled', 'true');
+            } else {
+                const sortedSeats = [...selected].sort((a, b) => {
+                    const rowA = a.charCodeAt(0);
+                    const rowB = b.charCodeAt(0);
+                    if (rowA !== rowB) return rowA - rowB;
+                    return parseInt(a.slice(1)) - parseInt(b.slice(1));
+                });
+                
+                seatsListEl.textContent = sortedSeats.join(', ');
+                
+                const totalCost = selected.reduce((sum, seatId) => {
+                    const row = seatId.charAt(0);
+                    return sum + SEAT_PRICES[row];
+                }, 0);
+
+                totalValEl.innerHTML = `${totalCost.toLocaleString()}<span>원</span>`;
+                submitBtn.removeAttribute('disabled');
+            }
+        }
+
+        // 5. CONFIRMATION DIALOG MODAL CONTROLLER
+        function openConfirmationModal() {
+            const movie = state.booking.movie;
+            const date = state.booking.date;
+            const time = state.booking.time;
+            const selected = state.booking.selectedSeats;
+
+            if (!movie || !date || !time || selected.length === 0) return;
+
+            const sortedSeats = [...selected].sort();
+            const dateParts = date.split('-');
+            const displayDateText = `${dateParts[0]}년 ${parseInt(dateParts[1])}월 ${parseInt(dateParts[2])}일`;
+
+            const totalCost = selected.reduce((sum, seatId) => {
+                const row = seatId.charAt(0);
+                return sum + SEAT_PRICES[row];
+            }, 0);
+
+            document.getElementById('modal-movie-title').textContent = movie.title;
+            document.getElementById('modal-datetime').textContent = `${displayDateText} ${time}`;
+            document.getElementById('modal-seats').textContent = `${sortedSeats.join(', ')} (${selected.length}석)`;
+            document.getElementById('modal-price').textContent = `${totalCost.toLocaleString()}원`;
+
+            document.getElementById('confirm-modal').classList.add('active');
+        }
+
+        function closeConfirmationModal() {
+            document.getElementById('confirm-modal').classList.remove('active');
+        }
+
+        function confirmBooking() {
+            const movie = state.booking.movie;
+            const date = state.booking.date;
+            const time = state.booking.time;
+            const selected = state.booking.selectedSeats;
+
+            const db = getReservationsDb();
+            const bookingKey = `${movie.id}_${date}_${time}`;
+
+            if (!db[bookingKey]) {
+                db[bookingKey] = [];
+            }
+
+            db[bookingKey] = [...db[bookingKey], ...selected];
+            saveReservationsDb(db);
+
+            closeConfirmationModal();
+            showTicketReceipt();
+        }
+
+        // 6. E-TICKET RENDERER & FINAL VIEW
+        function showTicketReceipt() {
+            const movie = state.booking.movie;
+            const date = state.booking.date;
+            const time = state.booking.time;
+            const selected = state.booking.selectedSeats;
+
+            const sortedSeats = [...selected].sort();
+            const dateParts = date.split('-');
+            const displayDateText = `${dateParts[0]}. ${parseInt(dateParts[1])}. ${parseInt(dateParts[2])}`;
+
+            document.getElementById('ticket-movie-title').textContent = movie.title;
+            document.getElementById('ticket-date').textContent = displayDateText;
+            document.getElementById('ticket-time').textContent = time;
+            document.getElementById('ticket-seats').textContent = sortedSeats.join(', ');
+            
+            const randomCode = `CV-${Math.floor(1000 + Math.random() * 9000)}-${Math.floor(1000 + Math.random() * 9000)}`;
+            document.getElementById('ticket-booking-ref').textContent = randomCode;
+
+            navigateTo('ticket');
+        }
+
+        function resetToDashboard() {
+            state.booking = {
+                movie: null,
+                date: null,
+                time: null,
+                selectedSeats: []
+            };
+            navigateTo('movies');
+        }
+
+        function setupKeyboardEvents() {
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape' && state.currentView === 'seats') {
+                    const modal = document.getElementById('confirm-modal');
+                    if (modal.classList.contains('active')) {
+                        closeConfirmationModal();
+                    }
+                }
+            });
+        }
+    </script>
+</body>
+</html>
